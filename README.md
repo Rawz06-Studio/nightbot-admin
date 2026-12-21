@@ -4,7 +4,7 @@ Interface d'administration pour créer et gérer des commandes Nightbot personna
 
 ## Fonctionnalités
 
-- **Authentification sécurisée** : Système de login avec auto-hash des mots de passe (style Yourls)
+- **Authentification SSO** : Connexion via un fournisseur OpenID Connect (Authelia, Keycloak…)
 - **Gestion de commandes** : Interface web SSR pour créer/éditer/supprimer des commandes
 - **Éditeur Monaco** : Éditeur de code intégré pour écrire du JavaScript
 - **Exécution sécurisée** : Sandbox Deno pour exécuter le code utilisateur en toute sécurité
@@ -40,7 +40,7 @@ cd papy-nightbot
 
 ```bash
 cp .env.example .env
-# Éditer .env et configurer ADMIN_USERNAME et ADMIN_PASSWORD
+# Éditer .env et configurer les variables OIDC_* (voir Configuration)
 ```
 
 3. **Démarrer les conteneurs**
@@ -50,8 +50,7 @@ docker-compose up --build -d
 
 4. **Accéder à l'application**
 - Interface admin : http://localhost:8080/login
-- Login par défaut : `admin` / `changeme` (si utilisé depuis .env.example)
-- **⚠️ Changez immédiatement le mot de passe !**
+- La connexion redirige vers le fournisseur OIDC configuré
 
 ## Structure du projet
 
@@ -76,7 +75,7 @@ docker-compose up --build -d
   Database.php            # Connexion PostgreSQL
 /views
   /layout.php             # Template principal avec tabs
-  /auth/login.php         # Page de login
+  /auth/login.php         # Page de connexion SSO (erreurs, déconnexion)
   /admin/
     index.php             # Liste des commandes
     edit.php              # Éditeur de commande
@@ -256,9 +255,9 @@ Le code JavaScript est exécuté dans un sandbox Deno sécurisé :
 
 ### Authentification
 
-- Mots de passe hashés avec `bcrypt`
-- Auto-hash au premier login (comme Yourls)
-- Sessions PHP sécurisées
+- Connexion via OpenID Connect (code flow + PKCE), aucun mot de passe stocké dans l'app
+- Accès filtré par le fournisseur OIDC, et optionnellement par groupe (`OIDC_ADMIN_GROUP`)
+- Sessions PHP (cookie `Secure`, `HttpOnly`, `SameSite=Lax`, ID régénéré à la connexion)
 - Protection de toutes les routes admin
 
 ### Tokens Quotes
@@ -281,15 +280,18 @@ DB_NAME=nightbot
 DB_USER=nightbot_user
 DB_PASSWORD=nightbot_password
 
-# Authentification
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=changeme
+# SSO (OpenID Connect)
+OIDC_ISSUER=https://auth.rawz06.fr
+OIDC_CLIENT_ID=nightbot-admin
+OIDC_CLIENT_SECRET=change-me
+OIDC_REDIRECT_URI=https://nightbot.rawz06.fr/auth/callback
+OIDC_ADMIN_GROUP=
 
 # API Token (optionnel)
 API_TOKEN=your-secret-token-here
 ```
 
-**Note :** Les mots de passe en clair seront automatiquement hashés au premier login et stockés directement dans `src/Config.php`.
+**Note :** côté fournisseur OIDC, déclarer un client confidentiel avec l'URI de redirection `https://<domaine>/auth/callback`, les scopes `openid profile email groups` et PKCE (S256).
 
 ### Variables disponibles
 
@@ -298,8 +300,10 @@ API_TOKEN=your-secret-token-here
 - `DB_NAME` : nom de la base (défaut: `nightbot`)
 - `DB_USER` : utilisateur DB (défaut: `nightbot_user`)
 - `DB_PASSWORD` : mot de passe DB
-- `ADMIN_USERNAME` : nom d'utilisateur admin (requis)
-- `ADMIN_PASSWORD` : mot de passe admin (requis)
+- `OIDC_ISSUER` : URL du fournisseur OIDC (requis)
+- `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` : identifiants du client OIDC (requis)
+- `OIDC_REDIRECT_URI` : URL de retour, `https://<domaine>/auth/callback` (requis)
+- `OIDC_ADMIN_GROUP` : groupe(s) autorisés, séparés par des virgules (optionnel, vide = le fournisseur filtre)
 - `API_TOKEN` : token API (optionnel)
 - `APP_ENV` : environnement (défaut: `production`)
 - `APP_DEBUG` : mode debug (défaut: `false`)
@@ -357,9 +361,9 @@ docker-compose exec app deno --version
 
 ### Erreur d'authentification
 
-1. Vérifier que les variables `ADMIN_USERNAME` et `ADMIN_PASSWORD` sont définies dans `.env`
-2. Vérifier que `src/Config.php` est accessible en écriture (pour l'auto-hash)
-3. Vérifier les logs : `docker-compose logs app`
+1. Vérifier que les variables `OIDC_*` sont définies dans `.env`
+2. Vérifier que `OIDC_REDIRECT_URI` correspond exactement à l'URI déclarée chez le fournisseur
+3. Vérifier les logs : `docker-compose logs app` (les erreurs OIDC y sont détaillées)
 
 ## License
 

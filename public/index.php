@@ -30,8 +30,9 @@ Database::init();
 $dispatcher = FastRoute\simpleDispatcher(function(FastRoute\RouteCollector $r) {
     // Auth routes
     $r->get('/login', [AuthController::class, 'showLogin']);
-    $r->post('/login', [AuthController::class, 'login']);
+    $r->get('/auth/callback', [AuthController::class, 'callback']);
     $r->get('/logout', [AuthController::class, 'logout']);
+    $r->get('/login/done', [AuthController::class, 'loggedOut']);
 
     // Admin - Commands
     $r->get('/admin', [AdminController::class, 'index']);

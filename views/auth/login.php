@@ -38,41 +38,16 @@
                 </div>
             <?php endif; ?>
 
-            <form method="POST" action="/login" class="space-y-6">
-                <div>
-                    <label for="username" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                        Nom d'utilisateur
-                    </label>
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        required
-                        autofocus
-                        class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent transition-all"
-                    >
-                </div>
+            <?php if (!empty($loggedOut)): ?>
+                <p class="mb-6 text-center text-gray-600 dark:text-gray-400">Tu es déconnecté de Nightbot Admin.</p>
+            <?php endif; ?>
 
-                <div>
-                    <label for="password" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                        Mot de passe
-                    </label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        required
-                        class="w-full px-4 py-3 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-transparent transition-all"
-                    >
-                </div>
-
-                <button
-                    type="submit"
-                    class="w-full bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg hover:shadow-xl"
-                >
-                    Se connecter
-                </button>
-            </form>
+            <a
+                href="/auth/callback"
+                class="block w-full text-center bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg hover:shadow-xl"
+            >
+                Se connecter avec RawZ06
+            </a>
         </div>
     </div>
 </body>
